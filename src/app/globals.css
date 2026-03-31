@@ -1,0 +1,29 @@
+@import "tailwindcss";
+
+@theme inline {
+  /* Background & surfaces */
+  --color-uf-bg: #0A0C1A;
+  --color-uf-surface: #111327;
+  --color-uf-border: #1E2245;
+
+  /* Accents */
+  --color-uf-primary: #3B82F6;
+  --color-uf-accent: #F59E0B;
+  --color-uf-success: #22C55E;
+  --color-uf-link: #818CF8;
+  --color-uf-danger: #EF4444;
+
+  /* Text */
+  --color-uf-text: #F1F5F9;
+  --color-uf-muted: #64748B;
+
+  /* Fonts */
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+body {
+  background: var(--color-uf-bg);
+  color: var(--color-uf-text);
+  font-family: var(--font-sans), Arial, Helvetica, sans-serif;
+}
