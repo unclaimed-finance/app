@@ -6,6 +6,7 @@ import { useCheckAll } from "@/hooks/useCheckAll";
 import { useEnsDeeds } from "@/hooks/useEnsDeeds";
 import { claimRoutes, buildEnsDeedsTxs } from "@/config/claim-routes";
 import { formatTokenAmount, truncateAddress } from "@/lib/formatting";
+import { useGardenMeta } from "@/hooks/useGardenMeta";
 import { useAccount, useSwitchChain } from "wagmi";
 import { ConnectWallet } from "./ConnectWallet";
 import { ClaimDialog } from "./ClaimDialog";
@@ -60,6 +61,12 @@ export function GenericCard({
   const referrer = useReferrer();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
 
+  // Garden metadata — only fetch if this is a babylon garden with balance > 0
+  const isGarden = protocolId.startsWith("babylon-garden-");
+  const gardenAddress = isGarden ? (protocolId.replace("babylon-garden-", "") as `0x${string}`) : undefined;
+  const hasBalance = positions?.some((p) => p.protocolId === protocolId && p.balance > 0n);
+  const { data: gardenMeta } = useGardenMeta(hasBalance ? gardenAddress : undefined);
+
   // Early returns after hooks
   if (!enabled || !route) return null;
   if (isLoading) return null;
@@ -109,14 +116,20 @@ export function GenericCard({
   if (!position || position.balance === 0n) return null;
 
   const txs = route.buildTxs(position.balance, userAddress ?? address, referrer);
+  const displayAmount = route.computeOutput
+    ? route.computeOutput(position.balance)
+    : position.balance;
+
+  const displayName = gardenMeta?.name ?? route.name;
+  const displaySymbol = gardenMeta?.reserveSymbol ?? route.outputSymbol;
 
   return (
     <>
       <CardUI
-        name={route.name}
-        amount={position.balance}
+        name={displayName}
+        amount={displayAmount}
         decimals={route.outputDecimals}
-        symbol={route.outputSymbol}
+        symbol={displaySymbol}
         address={address}
         userAddress={userAddress}
         chainId={chainId}
@@ -129,7 +142,7 @@ export function GenericCard({
       <ClaimDialog
         isOpen={isDialogOpen}
         onClose={() => setIsDialogOpen(false)}
-        protocolName={route.name}
+        protocolName={displayName}
         txs={txs}
         chainId={chainId}
       />

@@ -27,6 +27,12 @@ export interface ClaimRoute {
   checkArgs: (user: Address) => readonly unknown[];
   parseCheckResult?: (result: unknown) => bigint;
 
+  // ─── Display ───
+  inputDecimals: number;
+  inputSymbol: string;
+  /** Convert input balance to output amount for display. If not set, output = input (1:1). */
+  computeOutput?: (inputBalance: bigint) => bigint;
+
   // ─── Claim tx builder ───
   buildTxs: (balance: bigint, userAddress: Address, referrer?: Address) => ClaimTx[];
 }
@@ -98,8 +104,11 @@ function routerClaimTx(plugin: Address, user: Address, referrer: Address, plugin
 const saiRoute: ClaimRoute = {
   protocolId: "sai",
   name: "SAI → WETH",
+  inputDecimals: 18,
+  inputSymbol: "SAI",
   outputSymbol: "WETH",
   outputDecimals: 18,
+  computeOutput: (bal) => (bal * 5285n) / 1_000_000n,
   mode: "claimer",
   ...erc20Check(SAI),
   buildTxs: (balance, user, referrer) => [
@@ -108,11 +117,18 @@ const saiRoute: ClaimRoute = {
   ],
 };
 
+const CSAI_EXCHANGE_RATE = 214497546666949153814259148n; // from Compound
 const csaiRoute: ClaimRoute = {
   protocolId: "csai",
   name: "cSAI → WETH",
+  inputDecimals: 8,
+  inputSymbol: "cSAI",
   outputSymbol: "WETH",
   outputDecimals: 18,
+  computeOutput: (bal) => {
+    const saiAmount = (bal * CSAI_EXCHANGE_RATE) / 10n ** 18n;
+    return (saiAmount * 5285n) / 1_000_000n;
+  },
   mode: "claimer",
   ...erc20Check(CSAI),
   buildTxs: (balance, user, referrer) => [
@@ -124,6 +140,8 @@ const csaiRoute: ClaimRoute = {
 const ethfinexRoute: ClaimRoute = {
   protocolId: "ethfinex-sai",
   name: "Ethfinex SAI → WETH",
+  inputDecimals: 18,
+  inputSymbol: "SAI",
   outputSymbol: "WETH",
   outputDecimals: 18,
   mode: "claimer",
@@ -146,6 +164,8 @@ const ethfinexRoute: ClaimRoute = {
 const etherdeltaEthRoute: ClaimRoute = {
   protocolId: "etherdelta-eth",
   name: "EtherDelta ETH",
+  inputDecimals: 18,
+  inputSymbol: "ETH",
   outputSymbol: "ETH",
   outputDecimals: 18,
   mode: "direct",
@@ -165,6 +185,8 @@ const etherdeltaEthRoute: ClaimRoute = {
 const etherdeltaBnbRoute: ClaimRoute = {
   protocolId: "etherdelta-bnb",
   name: "EtherDelta BNB",
+  inputDecimals: 18,
+  inputSymbol: "BNB",
   outputSymbol: "BNB",
   outputDecimals: 18,
   mode: "direct",
@@ -184,6 +206,8 @@ const etherdeltaBnbRoute: ClaimRoute = {
 const kintoRoute: ClaimRoute = {
   protocolId: "kinto",
   name: "Kinto USDC",
+  inputDecimals: 6,
+  inputSymbol: "USDC",
   outputSymbol: "USDC",
   outputDecimals: 6,
   mode: "direct",
@@ -207,6 +231,8 @@ const kintoRoute: ClaimRoute = {
 const rariRoute: ClaimRoute = {
   protocolId: "rari-refund",
   name: "Rari Reimbursement",
+  inputDecimals: 18,
+  inputSymbol: "DAI",
   outputSymbol: "DAI",
   outputDecimals: 18,
   mode: "direct",
@@ -239,6 +265,8 @@ const AAVE_V1_TOKENS: { id: string; name: string; address: Address; symbol: stri
 const aaveV1Routes: ClaimRoute[] = AAVE_V1_TOKENS.map((t) => ({
   protocolId: t.id,
   name: t.name,
+  inputDecimals: t.decimals,
+  inputSymbol: `a${t.symbol}`,
   outputSymbol: t.symbol,
   outputDecimals: t.decimals,
   mode: "claimer" as const,
@@ -284,6 +312,8 @@ const babylonRoutes: ClaimRoute[] = BABYLON_GARDEN_ADDRESSES.map((addr) => {
   return {
     protocolId,
     name: `Garden ${addr.slice(0, 10)}...`,
+    inputDecimals: 18,
+    inputSymbol: "GARDEN",
     outputSymbol: "Various",
     outputDecimals: 18,
     mode: "claimer" as const,
